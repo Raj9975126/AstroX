@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NASA Mission Explorer</title>
+  <style>
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0a0a1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 70%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 20%, #00d4ff 0%, transparent 100%),
+        radial-gradient(1px 1px at 10% 80%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 50%, #c084fc 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 10%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 60%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 55%, white 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 85%, #00d4ff 0%, transparent 100%),
+        radial-gradient(1px 1px at 15% 45%, white 0%, transparent 100%);
+      background-size: 400px 300px;
+      animation: stars 60s linear infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes stars {
+      from { background-position: 0 0; }
+      to   { background-position: 400px 300px; }
+    }
+
+
+    header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(0,0,0,0.6);
+      border-bottom: 1px solid #00d4ff44;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      color: #00d4ff;
+      letter-spacing: 2px;
+    }
+
+    nav { display: flex; gap: 0.5rem; }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid #00d4ff33;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+
+    button, .btn {
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      border: 1px solid #00d4ff;
+      background: transparent;
+      color: #00d4ff;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    button:hover, .btn:hover {
+      background: rgba(0,212,255,0.15);
+      box-shadow: 0 0 10px #00d4ff88;
+    }
+
+    button.purple { border-color: #c084fc; color: #c084fc; }
+    button.purple:hover { background: rgba(192,132,252,0.15); box-shadow: 0 0 10px #c084fc88; }
+
+    button.gold { border-color: #fbbf24; color: #fbbf24; }
+    button.gold:hover { background: rgba(251,191,36,0.15); box-shadow: 0 0 10px #fbbf2488; }
+
+    button.red { border-color: #f87171; color: #f87171; }
+    button.red:hover { background: rgba(248,113,113,0.15); }
+
+
+    input[type="date"] {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid #00d4ff44;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    input[type="date"]:focus { outline: none; border-color: #00d4ff; }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); }
+
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .switch { position: relative; width: 40px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 11px;
+      background: #334155;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      top: 3px; left: 3px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: 0.3s;
+    }
+
+    .switch input:checked + .slider { background: #0e4a5f; }
+    .switch input:checked + .slider::before { left: 21px; background: #00d4ff; }
+
+
+    #error {
+      display: none;
+      background: rgba(220,38,38,0.15);
+      border: 1px solid #f87171;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      color: #fca5a5;
+      font-size: 0.9rem;
+    }
+
+    #error.show { display: block; }
+
+
+    #loading {
+      display: none;
+      text-align: center;
+      padding: 3rem;
+      color: #00d4ff;
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+    }
+
+    #loading.show { display: block; }
+
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #00d4ff22;
+      border-top-color: #00d4ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+
+    #apod-card {
+      display: none;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid #00d4ff33;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    #apod-card.show { display: block; }
+
+    #apod-img {
+      width: 100%;
+      max-height: 500px;
+      object-fit: contain;
+      background: #000;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    #apod-img:hover { transform: scale(1.01); }
+
+    #apod-iframe {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border: none;
+      display: none;
+    }
+
+    .apod-body { padding: 1.5rem; }
+
+    .apod-date {
+      font-size: 0.78rem;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      letter-spacing: 1px;
+    }
+
+    #apod-title {
+      font-size: 1.4rem;
+      color: #ffffff;
+      margin-bottom: 0.3rem;
+    }
+
+    #apod-copyright {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 1rem;
+    }
+
+    #apod-explanation {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      line-height: 1.7;
+      margin-bottom: 1.25rem;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    #apod-explanation::-webkit-scrollbar { width: 4px; }
+    #apod-explanation::-webkit-scrollbar-thumb { background: #00d4ff44; border-radius: 2px; }
+
+    .apod-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+
+    #modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #modal.show { display: flex; }
+
+    #modal-img {
+      max-width: 95vw;
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #00d4ff33;
+      animation: zoomIn 0.35s ease;
+    }
+
+    @keyframes zoomIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    #modal-close {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      border-radius: 50%;
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+    }
+
+
+    #fav-section { display: none; }
+    #fav-section.show { display: block; }
+
+    .fav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .fav-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid #00d4ff22;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .fav-card:hover { transform: translateY(-3px); border-color: #fbbf2466; }
+
+    .fav-card img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fav-info { padding: 0.75rem; }
+    .fav-info h3 { font-size: 0.82rem; margin-bottom: 0.3rem; color: #e2e8f0; }
+    .fav-info p  { font-size: 0.72rem; color: #64748b; margin-bottom: 0.6rem; }
+    .fav-info div { display: flex; gap: 0.4rem; }
+
+
+    .section-heading {
+      font-size: 1.1rem;
+      color: #fbbf24;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .empty { text-align: center; padding: 3rem; color: #475569; }
+    .empty p { margin-top: 0.5rem; font-size: 0.9rem; }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 1.25rem;
+      font-size: 0.75rem;
+      color: #334155;
+      border-top: 1px solid #00d4ff22;
+      margin-top: 3rem;
+    }
+
+    footer a { color: #00d4ff; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+
+  <header>
+    <h1>🚀 NASA Mission Explorer</h1>
+    <nav>
+      <button id="nav-home">🌌 Today</button>
+      <button class="purple" id="nav-favs">⭐ Favorites</button>
+    </nav>
+  </header>
+
+
+  <div id="modal">
+    <button id="modal-close">✕</button>
+    <img id="modal-img" src="" alt="APOD fullscreen" />
+  </div>
+
+  <main>
+
+    <div id="error"></div>
+
+
+    <div class="controls">
+      <label for="date-input" style="font-size:0.82rem;color:#64748b;">📅 Date:</label>
+      <input type="date" id="date-input" />
+      <button id="btn-today">◎ Today</button>
+      <button class="purple" id="btn-random">🎲 Random</button>
+      <div class="toggle-row">
+        SD
+        <label class="switch">
+          <input type="checkbox" id="hd-toggle" />
+          <span class="slider"></span>
+        </label>
+        HD
+      </div>
+    </div>
+
+
+    <div id="loading">
+      <div class="spinner"></div>
+      LOADING...
+    </div>
+
+    <section id="home-section">
+      <div id="apod-card">
+        <img id="apod-img" src="" alt="" />
+        <iframe id="apod-iframe" allowfullscreen></iframe>
+
+        <div class="apod-body">
+          <div class="apod-date" id="apod-date"></div>
+          <h2 id="apod-title"></h2>
+          <p id="apod-copyright"></p>
+          <p id="apod-explanation"></p>
+          <div class="apod-actions">
+            <button id="btn-fullscreen">⛶ Fullscreen</button>
+            <button class="gold" id="btn-save">⭐ Save</button>
+            <a class="btn" id="btn-nasa" href="#" target="_blank" rel="noopener">🔗 NASA</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <section id="fav-section">
+      <div class="section-heading">
+        <span>⭐ Saved Missions</span>
+        <button class="red" id="btn-clear">🗑 Clear All</button>
+      </div>
+      <div class="fav-grid" id="fav-grid"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    Data from <a href="https://api.nasa.gov" target="_blank">NASA APOD API</a> &nbsp;·&nbsp; © 2026 NASA Mission Explorer
+  </footer>
+
+  <script>
+
+    const API_KEY  = 'YAhPTSFv1HAHvHYpObWo42IjzQvOma8YQMVPmmhi';
+    const API_URL  = 'https://api.nasa.gov/planetary/apod';
+    const MIN_DATE = '1995-06-16';
+    const FAV_KEY  = 'nasa_favorites';
+
+
+    let currentApod = null;
+    let isHD = false;
+
+
+    const $ = id => document.getElementById(id);
+
+
+    function today() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function randomDate() {
+      const start = new Date(MIN_DATE).getTime();
+      const end   = new Date(today()).getTime();
+      const r     = new Date(start + Math.random() * (end - start));
+      return `${r.getFullYear()}-${String(r.getMonth()+1).padStart(2,'0')}-${String(r.getDate()).padStart(2,'0')}`;
+    }
+
+    function showError(msg) {
+      const el = $('error');
+      el.textContent = '⚠️ ' + msg;
+      el.classList.add('show');
+    }
+
+    function hideError() { $('error').classList.remove('show'); }
+
+    function showLoading(yes) {
+      $('loading').classList.toggle('show', yes);
+      $('apod-card').classList.toggle('show', !yes && !!currentApod);
+    }
+
+    function getFavorites() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveFavorites(favs) {
+      localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+    }
+
+
+    async function fetchAPOD(date) {
+      hideError();
+      showLoading(true);
+
+      try {
+        let url = `${API_URL}?api_key=${API_KEY}`;
+        if (date) url += `&date=${date}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.msg || data.error?.message || `Error ${res.status}`);
+        }
+
+        currentApod = data;
+        render(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function render(apod) {
+      const video = apod.media_type === 'video';
+      const imgUrl = (isHD && apod.hdurl) ? apod.hdurl : apod.url;
+      $('apod-img').style.display   = video ? 'none' : 'block';
+      $('apod-iframe').style.display = video ? 'block' : 'none';
+
+      if (video) {
+        $('apod-iframe').src = apod.url;
+      } else {
+        $('apod-img').src = imgUrl;
+        $('apod-img').alt = apod.title;
+      }
+
+      $('apod-date').textContent        = '📅 ' + apod.date;
+      $('apod-title').textContent       = apod.title;
+      $('apod-copyright').textContent   = apod.copyright ? '© ' + apod.copyright.trim() : '';
+      $('apod-explanation').textContent = apod.explanation;
+
+      const stamp = apod.date.replace(/-/g, '').slice(2);
+      $('btn-nasa').href = `https://apod.nasa.gov/apod/ap${stamp}.html`;
+      $('btn-fullscreen').style.display = video ? 'none' : 'inline-block';
+
+      $('apod-card').classList.add('show');
+      $('date-input').value = apod.date;
+    }
+
+
+    function openModal() {
+      if (!currentApod || currentApod.media_type === 'video') return;
+      const url = (isHD && currentApod.hdurl) ? currentApod.hdurl : currentApod.url;
+      $('modal-img').src = url;
+      $('modal').classList.add('show');
+    }
+
+    function closeModal() {
+      $('modal').classList.remove('show');
+      $('modal-img').src = '';
+    }
+
+
+    function showHome() {
+      $('home-section').style.display = 'block';
+      $('fav-section').classList.remove('show');
+    }
+
+    function showFavs() {
+      $('home-section').style.display = 'none';
+      $('fav-section').classList.add('show');
+      renderFavs();
+    }
+
+
+    function renderFavs() {
+      const favs = getFavorites();
+      const grid = $('fav-grid');
+
+      if (favs.length === 0) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+          <div style="font-size:2.5rem">🌌</div>
+          <p>No saved missions yet. Go explore and hit ⭐ Save!</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = '';
+      favs.forEach(apod => {
+        const card = document.createElement('div');
+        card.className = 'fav-card';
+
+        const thumb = apod.media_type === 'video' ? '' :
+          `<img src="${apod.url}" alt="${apod.title}" loading="lazy" />`;
+
+        card.innerHTML = `
+          ${thumb}
+          <div class="fav-info">
+            <h3>${apod.title}</h3>
+            <p>📅 ${apod.date}</p>
+            <div>
+              <button onclick="loadFav('${apod.date}')">▶ View</button>
+              <button class="red" onclick="removeFav('${apod.date}')">✕ Remove</button>
+            </div>
+          </div>`;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function loadFav(date) {
+      showHome();
+      fetchAPOD(date);
+    }
+
+    function removeFav(date) {
+      const favs = getFavorites().filter(f => f.date !== date);
+      saveFavorites(favs);
+      renderFavs();
+    }
+
+    function saveFav() {
+      if (!currentApod) return;
+      const favs = getFavorites();
+      if (favs.some(f => f.date === currentApod.date)) {
+        alert('Already saved!');
+        return;
+      }
+      favs.unshift(currentApod);
+      saveFavorites(favs);
+      alert('✅ Saved to favorites!');
+    }
+
+
+    $('btn-today').addEventListener('click', () => {
+      $('date-input').value = '';
+      fetchAPOD(null);
+    });
+
+    $('btn-random').addEventListener('click', () => fetchAPOD(randomDate()));
+
+    $('date-input').addEventListener('change', () => {
+      const d = $('date-input').value;
+      if (!d) return;
+      if (d < MIN_DATE) { showError('APOD data starts from ' + MIN_DATE); return; }
+      if (d > today())  { showError('Cannot use a future date.'); return; }
+      fetchAPOD(d);
+    });
+
+    $('hd-toggle').addEventListener('change', () => {
+      isHD = $('hd-toggle').checked;
+      if (currentApod) render(currentApod);
+    });
+
+    $('btn-fullscreen').addEventListener('click', openModal);
+    $('apod-img').addEventListener('click', openModal);
+    $('modal-close').addEventListener('click', closeModal);
+    $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    $('btn-save').addEventListener('click', saveFav);
+    $('btn-clear').addEventListener('click', () => {
+      if (confirm('Clear all saved missions?')) { saveFavorites([]); renderFavs(); }
+    });
+
+    $('nav-home').addEventListener('click', showHome);
+    $('nav-favs').addEventListener('click', showFavs);
+
+    $('date-input').min = MIN_DATE;
+    $('date-input').max = today();
+    fetchAPOD(null);
+  </script>
+</body>
+</html>
